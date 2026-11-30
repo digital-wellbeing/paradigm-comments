@@ -57,15 +57,18 @@ theme_set(
   theme_linedraw(base_size = 11) +
     theme(panel.grid = element_blank())
 )
-dir.create("models", FALSE)
-if (Sys.getenv("BRMS_BACKEND") == "cmdstanr") {
-  library(cmdstanr)
-}
 options(
   brms.backend = Sys.getenv("BRMS_BACKEND", unset = "rstan"),
   brms.threads = as.numeric(Sys.getenv("BRMS_THREADS", unset = 1)),
-  mc.cores = as.numeric(Sys.getenv("MAX_CORES", unset = 4))
+  mc.cores = as.numeric(Sys.getenv("MAX_CORES", unset = 4)),
+  brms.short_summary = TRUE,
+  brms.cache_folder = "cache"
 )
+dir.create("cache", FALSE)
+# If stanli is requested but it's not installed, install it
+if (getOption("brms.backend") == "stanli" && !stanli::stanli_available()) {
+  stanli::stanli_install(quiet = TRUE)
+}
 ```
 
 Empirically studied associations between social media use and psychological well-being are small, variable from one sample to another and between methodological approaches, have little bearing on causality, and have not led to actionable evidence for stakeholders [@appelAreSocialMedia2020; @bestOnlineCommunicationSocial2014; @braghieriSocialMediaMental2022; @dickson2018screen; @jensenYoungAdolescentsDigital2019; @lambertTakingOneWeekBreak2022; @odgersAnnualResearchReview2020; @ophirNewMediaScreenTime2020; @orbenAssociationAdolescentWellbeing2019; @przybylskiDoesTakingShort2021; @vuorreEstimatingAssociationFacebook2022; @vuorreGlobalWellbeingMental2022; @vuorreThereNoEvidence2021]. In response, one group in particular is moving attention from negligible average associations to individual social media users:
@@ -177,7 +180,7 @@ fit <- brm(
   wb ~ occ + active_c_w + passive_c_w + (occ + active_c_w + passive_c_w | pid),
   data = d,
   control = list(adapt_delta = .99),
-  file = "models/brm-wb"
+  file = "brm-wb"
 )
 ```
 

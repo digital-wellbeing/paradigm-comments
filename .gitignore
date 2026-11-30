@@ -3,7 +3,7 @@
 .RData
 .Ruserdata
 data/
-models/
+cache/
 index_*/
 /.quarto/
 *.docx
