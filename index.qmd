@@ -32,6 +32,8 @@ bibliography: person-specific-paradigm.bib
 format:
   preprint-typst:
     output-file: ms.pdf
+    include-before-body: 
+      - text: "#set table(inset: 6pt, stroke: none)"
 ---
 
 ```{r}
@@ -109,43 +111,43 @@ Because the authors shared their data [@Beyens2021], we were able to reproduce t
 path <- "data/Beyens et al. - 2020 - The effect of social media on well-being differs from adolescent to adolescent.sav"
 
 # Active, Passive, and Total were sums of the platform (e.g. whatsapp) times
-d <- read_spss(path) %>%
+d <- read_spss(path) |>
   transmute(
     pid = factor(EthicaID),
     # I think they divided this by ten
     occ = (OccNrR - 1) / 10,
-    active = rowSums(select(., contains("Act")), na.rm = TRUE),
-    passive = rowSums(select(., contains("Pas")), na.rm = TRUE),
+    active = rowSums(pick(contains("Act")), na.rm = TRUE),
+    passive = rowSums(pick(contains("Pas")), na.rm = TRUE),
     wb = as.numeric(AffWB)
-  ) %>%
+  ) |>
   arrange(pid, occ)
 
 # Remove times in excess of 60min
-d <- d %>%
+d <- d |>
   mutate(
     across(c(active, passive), ~ if_else(. > 60, 60, .))
   )
 
 # Categorizing and centering on observed means
-d <- d %>%
+d <- d |>
   # Categorical vars
   mutate(
     across(c(active, passive), list(c = ~ if_else(. == 0, 0, 1)))
-  ) %>%
+  ) |>
   # Mean-centering
   mutate(
     across(
       c(starts_with("active"), starts_with("passive"), occ),
       ~ . - mean(.)
     )
-  ) %>%
-  group_by(pid) %>%
+  ) |>
+  group_by(pid) |>
   mutate(
     across(
       c(starts_with("active"), starts_with("passive")),
       .fns = list(b = ~ mean(.), w = ~ . - mean(.))
     )
-  ) %>%
+  ) |>
   ungroup()
 ```
 
@@ -165,7 +167,7 @@ fit <- brm(
 ```{r}
 #| label: tbl-coef
 #| tbl-cap: Parameter estimates from model predicting well-being from active and passive social media (Beyens et al., 2020; Model 1B). Numbers indicate posterior means and (standard deviations).
-as_draws_df(fit, variable = c("b_", "sd_", "sigma"), regex = TRUE) %>%
+as_draws_df(fit, variable = c("b_", "sd_", "sigma"), regex = TRUE) |>
   transmute(
     `Intercept ($\\bar{\\beta}_0$)` = b_Intercept,
     `Active use ($\\bar{\\beta}_1$)` = b_active_c_w,
@@ -175,15 +177,15 @@ as_draws_df(fit, variable = c("b_", "sd_", "sigma"), regex = TRUE) %>%
     `SD Active use ($\\sigma_{\\beta_1}$)` = sd_pid__active_c_w,
     `SD Passive use ($\\sigma_{\\beta_2}$)` = sd_pid__passive_c_w,
     `Residual ($\\sigma_y$)` = sigma
-  ) %>%
-  summarise_draws(mean, sd) %>%
+  ) |>
+  summarise_draws(mean, sd) |>
   mutate(
     across(c(mean, sd), ~ number(., .01))
-  ) %>%
+  ) |>
   transmute(
     Variable = variable,
     `Estimate (SD)` = str_glue("{mean} ({sd})")
-  ) %>%
+  ) |>
   kable()
 ```
 
@@ -206,16 +208,16 @@ x1 <- spread_draws(
   b_active_c_w,
   b_passive_c_w,
   r_pid[pid, term] | term
-) %>%
+) |>
   transmute(
     pid,
     .draw,
     Active = b_active_c_w + active_c_w,
     Passive = b_passive_c_w + passive_c_w
-  ) %>%
-  pivot_longer(c(Active, Passive)) %>%
-  group_by(pid, name) %>%
-  mean_qi() %>%
+  ) |>
+  pivot_longer(c(Active, Passive)) |>
+  group_by(pid, name) |>
+  mean_qi() |>
   mutate(
     zero = case_when(
       value >= 0.14 ~ "b",
@@ -228,10 +230,10 @@ x1 <- spread_draws(
       .lower >= -0.14 & .upper <= 0.14 ~ "Null",
       TRUE ~ "Inconclusive"
     )
-  ) %>%
-  arrange(name, value) %>%
+  ) |>
+  arrange(name, value) |>
   mutate(pid = fct_inorder(str_c(pid, name)))
-x1 %>%
+x1 |>
   ggplot(aes(value, pid, color = zero, shape = rope)) +
   scale_color_brewer(palette = "Paired") +
   scale_shape_manual(values = c(21, 19)) +
@@ -268,30 +270,30 @@ qoi <- spread_draws(
   fit,
   b_passive_c_w,
   sd_pid__passive_c_w
-) %>%
-  rename(b = b_passive_c_w, sd = sd_pid__passive_c_w) %>%
+) |>
+  rename(b = b_passive_c_w, sd = sd_pid__passive_c_w) |>
   mutate(
     Negative = pnorm(-0.14, b, sd),
     Positive = pnorm(0.14, b, sd, lower.tail = FALSE),
     Null = 1 - Negative - Positive,
     Inconclusive = NaN
-  ) %>%
-  pivot_longer(c(Negative, Positive, Null, Inconclusive)) %>%
-  group_by(name) %>%
-  mean_qi(value) %>%
+  ) |>
+  pivot_longer(c(Negative, Positive, Null, Inconclusive)) |>
+  group_by(name) |>
+  mean_qi(value) |>
   mutate(
     across(c(value, .lower, .upper), ~ number(. * 100, .1)),
-  ) %>%
+  ) |>
   transmute(
     Association = name,
-    Percentage = str_glue("{value}% [{.lower}, {.upper}]") %>% as.character(),
+    Percentage = str_glue("{value}% [{.lower}, {.upper}]") |> as.character(),
     Percentage = if_else(Association == "Inconclusive", "", Percentage)
   )
 
 # Find our percentages from person-specific effects
-x1_tmp <- x1 %>%
-  filter(name == "Passive") %>%
-  count(rope) %>%
+x1_tmp <- x1 |>
+  filter(name == "Passive") |>
+  count(rope) |>
   transmute(
     Association = rope,
     Recalculated = percent(n / sum(n), .1)
@@ -300,21 +302,21 @@ x1_tmp <- x1 %>%
 # Authors' reported percentages
 authors <- tibble(
   Association = c("Inconclusive", "Negative", "Null", "Positive"),
-  Authors = c("", "10%", "44%", "46")
+  Authors = c("", "10%", "44%", "46%")
 )
 
-qoi %>%
-  left_join(x1_tmp) %>%
-  left_join(authors) %>%
+qoi |>
+  left_join(x1_tmp) |>
+  left_join(authors) |>
   mutate(
     Recalculated = if_else(is.na(Recalculated), "0%", Recalculated),
-  ) %>%
+  ) |>
   select(
     Classification = Association,
     `Original` = Authors,
     `Sample` = Recalculated,
     `Population` = Percentage
-  ) %>%
+  ) |>
   kable()
 ```
 
@@ -326,10 +328,10 @@ Three, there are no inconclusive person-specific parameters in the population, b
 #| label: compare-stuff
 #| include: false
 # Standard deviation of person-specific slopes in the model...
-obs <- sd(coef(fit)$pid[, 1, "passive_c_w"]) %>% number(., .01)
+obs <- sd(coef(fit)$pid[, 1, "passive_c_w"]) |> number(.01)
 # ...is much smaller than estimated SD
-est <- posterior_summary(fit, variable = "sd_pid__passive_c_w") %>%
-  number(., .01)
+est <- posterior_summary(fit, variable = "sd_pid__passive_c_w") |>
+  number(.01)
 est <- str_glue("{est[1]} [{est[3]}, {est[4]}]")
 ```
 
