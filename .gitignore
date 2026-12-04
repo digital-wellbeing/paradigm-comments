@@ -3,9 +3,12 @@
 .RData
 .Ruserdata
 data/
+materials/
 cache/
 index_*/
+_freeze/
 /.quarto/
-*.docx
-*.pdf
+docs/
 .Renviron
+
+**/*.quarto_ipynb

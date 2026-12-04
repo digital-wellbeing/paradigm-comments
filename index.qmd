@@ -108,27 +108,7 @@ Because the authors shared their data [@Beyens2021], we were able to reproduce t
 #| label: data-wrangle
 # The data is cited in the paper as "The dataset generated and analysed during the current study is available in Figshare." (https://uvaauas.figshare.com/articles/dataset/Dataset_belonging_to_Beyens_et_al_2020_The_effect_of_social_media_on_well-being_differs_from_adolescent_to_adolescent/12497990)
 
-# Download data if not yet downloaded
-dir.create("data", FALSE)
-path <- "data/beyens-et-al-2020.sav"
-if (!file.exists(path)) {
-  # Data from figshare
-  stop(
-    "Data not found. ",
-    "Place data from Beyens et al. in `data/beyens-et-al-2020.sav`."
-  )
-}
-if (!file.exists("data/Analyses.zip")) {
-  # Code from OSF
-  download.file(
-    "https://files.de-1.osf.io/v1/resources/bvfuw/providers/osfstorage/5df9effa64e19d000d0f51da/?zip=",
-    "data/Analyses.zip"
-  )
-  unzip(
-    "data/Analyses.zip",
-    exdir = "data/Analyses"
-  )
-}
+path <- "data/Beyens et al. - 2020 - The effect of social media on well-being differs from adolescent to adolescent.sav"
 
 # Active, Passive, and Total were sums of the platform (e.g. whatsapp) times
 d <- read_spss(path) %>%
