@@ -61,6 +61,7 @@ options(
   brms.backend = Sys.getenv("BRMS_BACKEND", unset = "rstan"),
   brms.threads = as.numeric(Sys.getenv("BRMS_THREADS", unset = 1)),
   mc.cores = as.numeric(Sys.getenv("MAX_CORES", unset = 4)),
+  brms.file_refit = "on_change",
   brms.short_summary = TRUE,
   brms.cache_folder = "cache"
 )
@@ -112,6 +113,8 @@ path <- "data/Beyens et al. - 2020 - The effect of social media on well-being di
 
 # Active, Passive, and Total were sums of the platform (e.g. whatsapp) times
 d <- read_spss(path) |>
+  # Keep completed surveys: well-being answered and at least one use item answered
+  filter(!is.na(AffWB), !if_all(matches("Act|Pas"), is.na)) |>
   transmute(
     pid = factor(EthicaID),
     # I think they divided this by ten
@@ -201,8 +204,8 @@ The second reason why reporting percentages of person-level parameters is proble
 
 ```{r}
 #| label: fig-caterpillar
-#| fig-height: 4
 #| fig-cap: "Caterpillar plot showing person-specific associations between active (left) and passive (right) social media use (use vs. no use) and affective well-being. Points indicate posterior means and 95% credibility intervals. Dark blue indicates that the parameters' posterior mean was outside of the null region. Filled points indicate person-specific estimates whose credibility interval is wholly outside of the null region. Empty points are undecided. Dashed vertical lines indicate smallest effect sizes of interest as defined by 2% of the outcome scale (0.14)."
+#| fig-asp: 0.6
 x1 <- spread_draws(
   fit,
   b_active_c_w,
