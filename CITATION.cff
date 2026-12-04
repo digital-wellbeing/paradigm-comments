@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: Code supplement to "Three objections to a novel paradigm in social media effects research"
-version: 2.4.1
+version: 2.4.2
 license: CC-BY-4.0
 type: software
 abstract: Code to reproduce the manuscript.
