@@ -1,0 +1,7 @@
+project:
+  render:
+    - index.qmd
+  output-dir: docs
+
+execute:
+  freeze: auto
